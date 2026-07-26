@@ -17,6 +17,8 @@ RUN apk update && apk add --no-cache \
     libsodium-dev \
     # SOLUSI: Tambahkan libxml2-dev di sini
     libxml2-dev \
+    # Dibutuhkan oleh SLiMS (ekstensi gettext)
+    gettext-dev \
     \
     && rm -rf /var/cache/apk/*
 
@@ -24,7 +26,7 @@ RUN apk update && apk add --no-cache \
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) \
         intl pdo pdo_mysql pdo_pgsql zip gd sodium \
-        bcmath exif pcntl soap gmp \
+        bcmath exif pcntl soap gmp mysqli gettext \
     \
     && rm -rf /var/cache/apk/*
 

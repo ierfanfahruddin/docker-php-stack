@@ -2,6 +2,9 @@
 nginx/default.conf
 docker-compose.yml
 
+# Kredensial - JANGAN pernah di-commit (pakai .env.example sebagai template)
+.env
+
 # Ignore www contents except for sample project structure
 www/*
 !www/project_a/
@@ -27,6 +30,7 @@ postgresql-data/
 # Keep example files
 !nginx/default.conf.example
 !docker-compose.yml.example
+!.env.example
 
 
 apache/vhosts/*.conf

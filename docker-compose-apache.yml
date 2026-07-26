@@ -22,6 +22,9 @@ services:
     build:
       context: ./php-83-fpm
     container_name: php-83-fpm
+    # Jalankan sebagai UID:GID user WSL (cek dengan: id -u && id -g) supaya file
+    # yang dibuat PHP tetap milik user host, bukan www-data (uid 82).
+    user: "1000:1000"
     volumes:
       - ./www:/var/www/html
     expose:
@@ -32,6 +35,8 @@ services:
     build:
       context: ./php-74-fpm
     container_name: php-74-fpm
+    # Idem php-83-fpm: hindari file jadi milik www-data.
+    user: "1000:1000"
     volumes:
       - ./www:/var/www/html
     expose:
