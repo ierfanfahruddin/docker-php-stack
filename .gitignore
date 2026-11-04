@@ -26,6 +26,7 @@ www/php8/*
 # Ignore database data directories
 mysql-8-data/
 postgresql-data/
+backup/
 
 # Keep example files
 !nginx/default.conf.example
