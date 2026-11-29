@@ -32,25 +32,36 @@ Sebelum memulai, pastikan Anda telah menginstal:
    cd docker-php-stack
    ```
 
-2. Pastikan Docker dan Docker Compose telah terinstal di sistem Anda.
+2. Siapkan file environment, lalu isi password database (lihat [Konfigurasi Environment](#konfigurasi-environment)):
+   ```bash
+   cp .env.example .env
+   ```
 
 ## Menjalankan Aplikasi
 
-1. Jalankan layanan dengan perintah:
-   ```bash
-   docker compose -f docker-compose-apache.yml up -d
-   ```
+1. Jalankan layanan dengan salah satu cara berikut:
+   - Dari WSL/Linux: `bash start-docker.sh` (menunggu Docker aktif, lalu `down` dan `up -d`)
+   - Dari Windows: klik dua kali `start-docker-wsl.bat` (project harus berada di `~/projects/docker-php-stack`)
+   - Manual:
+     ```bash
+     docker compose -f docker-compose-apache.yml up -d
+     ```
 
-2. Tunggu beberapa saat hingga semua layanan berjalan.
+   Jika file `set-permission-simrs.sh` ada (script lokal, tidak di-commit), `start-docker.sh` ikut menjalankannya.
 
-3. Akses aplikasi di browser Anda melalui:
-   - `http://localhost:8080/` untuk aplikasi Laravel Filament
-   - `http://project-a.localhost:8080/` untuk contoh proyek A
-   - `http://project-b.localhost:8080/` untuk contoh proyek B
-   - `http://php7.localhost:8080/sample/` untuk contoh proyek PHP 7.4
-   - `http://php8.localhost:8080/sample/` untuk contoh proyek PHP 8.3
+2. Akses aplikasi di browser Anda melalui:
 
-4. Untuk menghentikan layanan:
+   | URL | Folder | PHP |
+   |---|---|---|
+   | `http://localhost:8080/` atau `http://php7.localhost:8080/` | `www/php7/` | 7.4 |
+   | `http://php8.localhost:8080/` | `www/php8/` | 8.3 |
+   | `http://laravel.localhost:8080/` | `www/laravel/public/` | 8.3 |
+   | `http://my-new-app.localhost:8080/` | `www/my-new-app/public/` | 8.3 |
+
+   Folder `www/php7/`, `www/php8/`, dan aplikasi di dalamnya tidak ikut di repository, jadi buat sendiri sesuai kebutuhan.
+   `www/project_a/` dan `www/project_b/` adalah contoh yang belum memiliki virtual host.
+
+3. Untuk menghentikan layanan:
    ```bash
    docker compose -f docker-compose-apache.yml down
    ```
@@ -60,27 +71,27 @@ Sebelum memulai, pastikan Anda telah menginstal:
 ```
 .
 ├── apache/
-│   ├── httpd.conf          # Konfigurasi utama Apache
+│   ├── httpd.conf                       # Konfigurasi utama Apache
 │   └── vhosts/
-│       ├── laravel.conf    # Virtual host untuk aplikasi Laravel
-│       ├── php7.conf       # Virtual host untuk proyek PHP 7.4
-│       ├── php8.conf       # Virtual host untuk proyek PHP 8.3
-│       ├── project_a.conf  # Virtual host untuk proyek A
-│       └── project_b.conf  # Virtual host untuk proyek B
-├── docker-compose-apache.yml  # Konfigurasi Docker Compose
-├── php-83-fpm/
-│   └── Dockerfile          # Konfigurasi PHP 8.3 FPM
-├── php-74-fpm/
-│   └── Dockerfile          # Konfigurasi PHP 7.4 FPM
-├── www/
-│   ├── laravel/            # Aplikasi Laravel Filament
-│   ├── project_a/          # Contoh proyek sederhana
-│   ├── project_b/          # Contoh proyek dengan koneksi database
-│   ├── php7/               # Direktori untuk proyek PHP 7.4
-│   │   └── sample/         # Contoh proyek PHP 7.4
-│   └── php8/               # Direktori untuk proyek PHP 8.3
-│       └── sample/         # Contoh proyek PHP 8.3
-└── ...
+│       ├── contoh_new_app_laravel.conf  # Contoh vhost aplikasi Laravel baru
+│       ├── laravel.conf                 # Virtual host untuk aplikasi Laravel
+│       ├── php7.conf                    # Virtual host untuk proyek PHP 7.4
+│       └── php8.conf                    # Virtual host untuk proyek PHP 8.3
+├── php-74-fpm/                          # Dockerfile dan custom.ini PHP 7.4 FPM
+├── php-83-fpm/                          # Dockerfile dan custom.ini PHP 8.3 FPM
+├── scripts/
+│   ├── db/
+│   │   ├── clone_slim_db.sh             # Clone database besar menjadi dump ramping
+│   │   └── cleanup_old_rows.sh          # Hapus baris lama (default dry run)
+│   └── windows/
+│       ├── compact-disk.bat             # Compact VHDX Docker/WSL
+│       └── compact-disk.ps1             # Dipanggil oleh compact-disk.bat
+├── www/                                 # Source aplikasi (hanya contoh yang di-commit)
+├── .env.example                         # Template environment
+├── docker-compose-apache.yml            # Konfigurasi Docker Compose
+├── set-permission-contoh.sh             # Contoh script permission
+├── start-docker.sh                      # Startup dari WSL/Linux
+└── start-docker-wsl.bat                 # Startup dari Windows
 ```
 
 ## Menjalankan Proyek Baru
@@ -97,38 +108,30 @@ Untuk menambahkan proyek baru:
 
 3. **Untuk proyek khusus (seperti Laravel Filament)**:
    - Buat direktori baru di `www/` dengan nama proyek Anda
-   - Tambahkan konfigurasi virtual host baru di `apache/vhosts/`
-   - Sesuaikan konfigurasi `docker-compose-apache.yml` jika diperlukan
+   - Salin `apache/vhosts/contoh_new_app_laravel.conf` menjadi file baru, lalu ubah `ServerName` dan path-nya
+   - Restart Apache: `docker compose -f docker-compose-apache.yml restart apache`
    - Akses proyek melalui URL yang telah dikonfigurasi
 
-Tidak perlu konfigurasi tambahan untuk setiap proyek baru selama mengikuti struktur yang telah disediakan.
+   File vhost baru hanya tersimpan lokal (diabaikan Git).
 
 ## Konfigurasi Apache
 
-Konfigurasi Apache telah dioptimalkan untuk aplikasi Laravel Filament dengan:
-
-- Virtual host khusus untuk aplikasi laravel
-- Pengaturan rewrite rules yang sesuai untuk Laravel
-- Konfigurasi PHP-FPM yang terintegrasi
-- Penanganan khusus untuk direktori Livewire dan Filament
-- Virtual host terpisah untuk proyek PHP 7.4 dan 8.3
+- Satu virtual host per aplikasi di `apache/vhosts/`
+- Versi PHP dipilih per virtual host lewat `SetHandler` ke `php-83-fpm:9000` atau `php-74-fpm:9000`
+- Virtual host Laravel sudah berisi rewrite rules, termasuk pengaturan direktori Livewire dan Filament
+- Nama host yang tidak cocok dengan virtual host mana pun dilayani oleh virtual host pertama menurut urutan nama file
 
 ## Konfigurasi Environment
 
-File `.env` berisi konfigurasi untuk database MySQL dan PostgreSQL:
+Pengaturan lokal ada di file `.env`. Gunakan [`.env.example`](.env.example) sebagai template.
 
-```env
-# --- MySQL Credentials ---
-MYSQL_DATABASE=db_mysql
-MYSQL_USER=root # Atau user lain yang Anda inginkan
-MYSQL_PASSWORD=password # <-- Isi password
-MYSQL_ROOT_PASSWORD=root_password # <-- Isi password root
-
-# --- PostgreSQL Credentials ---
-POSTGRES_DB=db_postgre
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-```
+| Variabel | Keterangan |
+|---|---|
+| `MYSQL_DATABASE`, `MYSQL_ROOT_PASSWORD` | Database awal dan password root MySQL |
+| `MYSQL_USER`, `MYSQL_PASSWORD` | Opsional, user tambahan selain `root` |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database dan akun PostgreSQL |
+| `BACKUP_PATH` | Folder host yang di-mount ke `/backup` di container PostgreSQL (default `./backup`) |
+| `DB_BIND` | Alamat bind port 3306 dan 5432. Default `127.0.0.1` (hanya komputer ini); isi `0.0.0.0` jika database perlu diakses perangkat lain |
 
 Pastikan untuk mengganti password dengan yang lebih aman sebelum menjalankan aplikasi di lingkungan produksi.
 
@@ -136,13 +139,13 @@ Pastikan untuk mengganti password dengan yang lebih aman sebelum menjalankan apl
 
 File `docker-compose-apache.yml` mendefinisikan layanan berikut:
 
-- **apache**: Web server Apache 2.4
+- **apache**: Web server Apache 2.4 (port 8080)
 - **php-83-fpm**: PHP 8.3 FPM
 - **php-74-fpm**: PHP 7.4 FPM
-- **db-mysql**: Database MySQL 8.0
-- **db-postgre**: Database PostgreSQL 13
+- **db-mysql**: Database MySQL 8.0 (port 3306)
+- **db-postgre**: Database PostgreSQL 15 (port 5432)
 
-Setiap layanan telah dikonfigurasi dengan volume dan port yang sesuai untuk pengembangan lokal.
+Service PHP berjalan sebagai UID:GID `1000:1000`. Sesuaikan jika UID user WSL Anda berbeda (cek dengan `id -u && id -g`).
 
 ## Perintah Umum
 
@@ -207,9 +210,16 @@ Setelah file `.sql` tersedia di filesystem WSL, lanjutkan ke langkah 1 di bawah 
    ```
    *(Flag `-1` membungkus seluruh import dalam satu transaksi sehingga otomatis rollback jika ada satu statement yang gagal.)*
 
+3. **(Opsional) Hapus file backup dari kontainer**:
+   Setelah proses restore selesai, hapus file backup dari direktori `/tmp` di dalam kontainer untuk menghemat ruang.
+   ```bash
+   docker exec -it db-postgre-15 rm /tmp/nama_file.sql
+   ```
+
 ### Mengambil DB RS Baru Berukuran Ratusan GB ke Lokal (`clone_slim_db.sh`)
 
-Untuk mengambil database RS baru yang berukuran puluhan–ratusan GB tanpa membuat `docker_data.vhdx` lokal ikut membengkak, gunakan [`clone_slim_db.sh`](clone_slim_db.sh) (lebih aman dan konsisten daripada `backup_filtered.sh` maupun Export SQL web):
+Untuk mengambil database RS baru yang berukuran puluhan–ratusan GB tanpa membuat `docker_data.vhdx` lokal ikut membengkak, gunakan [`clone_slim_db.sh`](scripts/db/clone_slim_db.sh) (lebih aman dan konsisten daripada Export SQL web):
+
 - Mengambil **schema penuh** via `pg_dump` (`pre-data` + `post-data`, termasuk index, PK, sequence, view, function).
 - Mengambil **master & konfigurasi 100% utuh** (`app_*`, `mst_*`, `inv_stok*`) memakai protokol **`COPY`** — dan otomatis mengosongkan kolom blob foto/TTD/sidik jari pada `mst_pasien` serta string Base64 gambar/canvas `> 2 KB` pada tabel `dat_*`.
 - Menyaring tabel transaksi (`dat_*`, `inv_*` non-stok) memakai **cutoff hari yang seragam** (`--days 14` atau `--since YYYY-MM-DD`), serta hanya mengambil struktur kosong untuk `rme_old`, `smartclaim_log`, `dpy_*`, dan `log_*`.
@@ -217,7 +227,7 @@ Untuk mengambil database RS baru yang berukuran puluhan–ratusan GB tanpa membu
 
 ```bash
 # 1. (Opsional) Cek tabel >= 100 MB yang belum ber-index created_at di sumber (0 data diambil)
-docker cp clone_slim_db.sh db-postgre-15:/tmp/clone_slim_db.sh
+docker cp scripts/db/clone_slim_db.sh db-postgre-15:/tmp/clone_slim_db.sh
 docker exec -e SRC_PGPASSWORD='pass_rs' db-postgre-15 sh /tmp/clone_slim_db.sh \
   --src-host 10.x.x.x --src-db tm_rs_simrs --src-user readonly --check-indexes
 
@@ -227,12 +237,7 @@ docker exec -e SRC_PGPASSWORD='pass_rs' db-postgre-15 sh /tmp/clone_slim_db.sh \
   --days 14 --out /backup/tm_rs_slim.sql.gz --dst-db tm_rs_simrs --create-dst
 ```
 
-3. (Opsional) Hapus file backup dari kontainer:
-
-Setelah proses restore selesai, Anda bisa menghapus file backup dari direktori `/tmp` di dalam kontainer untuk menghemat ruang.
-```bash
-docker exec -it db-postgre-15 rm /tmp/nama_file.sql
-```
+File di `/backup` tersimpan di folder host sesuai `BACKUP_PATH`.
 
 ### Melihat log container:
 
@@ -294,11 +299,7 @@ Masalah ini terjadi karena file di dalam project **dimiliki oleh user Docker con
    git pull
    ```
 
-> **Pencegahan:** Ini terjadi karena Docker container menulis file dengan user container-nya. Untuk mencegah berulang, tambahkan `user` di service PHP-FPM pada `docker-compose-apache.yml`:
-> ```yaml
-> php-74-fpm:
->   user: "1000:1000"  # Sesuaikan dengan UID user WSL Anda (cek dengan: id -u)
-> ```
+> **Pencegahan:** Service PHP-FPM di `docker-compose-apache.yml` sudah memakai `user: "1000:1000"`. Jika UID user WSL Anda berbeda (cek dengan `id -u`), sesuaikan nilainya.
 
 Jika mengalami error 405 Method Not Allowed:
 
@@ -327,7 +328,7 @@ File `.vhdx` bersifat *dynamically expanding*:
 - Selain itu, pada WSL2 Docker Desktop, partisi `/mnt/docker-desktop-disk` di dalam distro `docker-desktop` ter-mount tanpa opsi `discard` (`rw,relatime`). Tanpa menjalankan `fstrim` **saat Docker masih menyala** serta `attach vdisk readonly` sebelum `compact vdisk` di `diskpart`, proses compact akan melewati blok bekas data terhapus (`Hemat 0 GB`).
 
 #### Solusi 1: Menggunakan Script Otomatis (Rekomendasi)
-Pastikan **Docker Desktop sedang menyala** (agar `fstrim` bisa dijalankan ke `docker_data.vhdx` sebelum Docker dimatikan), lalu jalankan `compact-disk.bat`:
+Pastikan **Docker Desktop sedang menyala** (agar `fstrim` bisa dijalankan ke `docker_data.vhdx` sebelum Docker dimatikan), lalu jalankan [`scripts/windows/compact-disk.bat`](scripts/windows/compact-disk.bat):
 1. Klik dua kali (double-click) file `compact-disk.bat` dari File Explorer Windows.
 2. Klik **Yes** saat muncul jendela izin Administrator (UAC).
 3. Script akan otomatis:
@@ -372,4 +373,4 @@ Buka aplikasi **Docker Desktop** -> Klik ikon **Troubleshoot (ikon serangga/bug 
 
 ## Lisensi
 
-Proyek ini dilisensikan di bawah [MIT License](LICENSE).
+Proyek ini dilisensikan di bawah MIT License.
