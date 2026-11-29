@@ -1,6 +1,5 @@
 # Ignore default configuration files
 nginx/default.conf
-docker-compose.yml
 
 # Kredensial - JANGAN pernah di-commit (pakai .env.example sebagai template)
 .env
@@ -15,14 +14,6 @@ www/project_a/*
 www/project_b/*
 !www/project_b/index.php
 
-!www/php7/sample/
-www/php7/*
-!www/php7/sample/index.php
-
-!www/php8/sample/
-www/php8/*
-!www/php8/sample/index.php
-
 # Ignore database data directories
 mysql-8-data/
 postgresql-data/
@@ -30,7 +21,6 @@ backup/
 
 # Keep example files
 !nginx/default.conf.example
-!docker-compose.yml.example
 !.env.example
 
 
