@@ -11,9 +11,9 @@
 #       Lewati (skip) — tidak dihapus agar tidak merusak data penting
 #
 # Cara menjalankan (dari host WSL/Linux):
-#   docker exec -i db-postgre-15 bash < cleanup_old_rows.sh
+#   docker exec -i db-postgre-15 bash < scripts/db/cleanup_old_rows.sh
 # Atau copy dulu ke container lalu jalankan:
-#   docker cp cleanup_old_rows.sh db-postgre-15:/backup/
+#   docker cp scripts/db/cleanup_old_rows.sh db-postgre-15:/backup/
 #   docker exec db-postgre-15 bash /backup/cleanup_old_rows.sh
 #
 # PERINGATAN:

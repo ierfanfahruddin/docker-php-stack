@@ -18,7 +18,7 @@
 # Output langsung di-stream ke gzip tanpa file SQL sementara puluhan GB.
 #
 # Contoh pakai (di dalam container db-postgre-15):
-#   docker cp clone_slim_db.sh db-postgre-15:/tmp/clone_slim_db.sh
+#   docker cp scripts/db/clone_slim_db.sh db-postgre-15:/tmp/clone_slim_db.sh
 #   docker exec -e SRC_PGPASSWORD='pass_rs' db-postgre-15 sh /tmp/clone_slim_db.sh \
 #     --src-host 10.x.x.x --src-db tm_rs_simrs --src-user readonly \
 #     --days 14 --out /backup/tm_rs_slim.sql.gz --dst-db tm_rs_simrs --create-dst

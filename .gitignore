@@ -1,6 +1,3 @@
-# Ignore default configuration files
-nginx/default.conf
-
 # Kredensial - JANGAN pernah di-commit (pakai .env.example sebagai template)
 .env
 
@@ -20,14 +17,14 @@ postgresql-data/
 backup/
 
 # Keep example files
-!nginx/default.conf.example
 !.env.example
 
-
+# Virtual host per project hanya lokal, kecuali contoh bawaan
 apache/vhosts/*.conf
 !apache/vhosts/php7.conf
 !apache/vhosts/php8.conf
 !apache/vhosts/laravel.conf
 !apache/vhosts/contoh_new_app_laravel.conf
 
+# Script permission lokal
 set-permission-simrs.sh

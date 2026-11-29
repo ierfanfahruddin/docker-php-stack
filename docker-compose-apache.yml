@@ -52,23 +52,25 @@ services:
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     ports:
-      - "3306:3306"
+      # Default hanya bisa diakses dari komputer ini; ubah lewat DB_BIND di .env
+      - "${DB_BIND:-127.0.0.1}:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
 
-  # --- DATABASE (PostgreSQL 13) ---
+  # --- DATABASE (PostgreSQL 15) ---
   db-postgre:
     image: postgres:15-alpine
     container_name: db-postgre-15
     ports:
-      - "5432:5432"
+      - "${DB_BIND:-127.0.0.1}:5432:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - /mnt/c/Users/ierfa/Downloads/Compressed:/backup
+      # Folder backup di host, diatur lewat BACKUP_PATH di .env
+      - ${BACKUP_PATH:-./backup}:/backup
 
   # --- Layanan Node.js untuk Marketing Swarm API ---
   # marketing-swarm-api:
