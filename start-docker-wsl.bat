@@ -1,7 +1,8 @@
 @echo off
 REM ============================================================
-REM  Startup Docker PHP Stack via WSL
-REM  Klik dua kali file ini dari Windows untuk menjalankan Docker
+REM  Startup Docker PHP Stack via WSL (Docker Engine di Ubuntu)
+REM  Klik dua kali file ini dari Windows untuk menjalankan stack.
+REM  Untuk mematikan WSL beserta semua container: wsl --shutdown
 REM ============================================================
 
 echo.
@@ -18,8 +19,14 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [INFO] Memulai Docker daemon di WSL...
-wsl -e bash -c "sudo service docker start"
+REM --- WSL bisa mati sendiri jika tidak ada terminal yang terhubung, dan
+REM     container ikut berhenti. Satu proses tersembunyi menahannya.
+REM     Docker daemon sendiri dinyalakan otomatis oleh systemd.
+echo [INFO] Menjaga WSL tetap menyala...
+wsl -e pgrep -fx "sleep infinity" >nul 2>&1
+if errorlevel 1 (
+    powershell -NoProfile -Command "Start-Process wsl.exe -ArgumentList '-e','sleep','infinity' -WindowStyle Hidden"
+)
 
 echo.
 echo [INFO] Menjalankan docker-php-stack...

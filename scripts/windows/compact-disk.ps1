@@ -5,10 +5,10 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 }
 
 $ErrorActionPreference = 'Continue'
-$Host.UI.RawUI.WindowTitle = "Membebaskan Ruang Disk Docker & WSL"
+$Host.UI.RawUI.WindowTitle = "Membebaskan Ruang Disk WSL"
 Clear-Host
 Write-Host "========================================================" -ForegroundColor Cyan
-Write-Host "  PROSES COMPACT / MEMBEBASKAN RUANG DISK DOCKER & WSL" -ForegroundColor Cyan
+Write-Host "  PROSES COMPACT / MEMBEBASKAN RUANG DISK WSL" -ForegroundColor Cyan
 Write-Host "========================================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -29,72 +29,34 @@ $beforeC = Get-DriveCFreeGB
 $logPath = Join-Path $env:TEMP 'compact_diskpart.log'
 "" | Out-File -FilePath $logPath -Encoding utf8
 
-Write-Host "[1/4] Menjalankan fstrim pada distro WSL yang sedang aktif..." -ForegroundColor Yellow
-$runningOut = ((wsl.exe --cd C:\ -l --running -q 2>$null | Out-String) -replace "`0", '')
-$runningDistros = $runningOut -split "[\r\n]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }
+# Data Docker (image, volume database) berada di disk distro WSL, jadi cukup
+# fstrim distro tersebut. Distro milik Docker Desktop (jika ada) dilewati.
+Write-Host "[1/3] Menjalankan fstrim pada distro WSL..." -ForegroundColor Yellow
+$listOut = ((wsl.exe --cd C:\ -l -q 2>$null | Out-String) -replace "`0", '')
+$distros = $listOut -split "[\r\n]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' -and $_ -notlike 'docker-desktop*' }
 
-if ($runningDistros -contains 'docker-desktop') {
-    Write-Host "      -> fstrim docker-desktop (/mnt/docker-desktop-disk)" -ForegroundColor Gray
-    wsl.exe --cd C:\ -d docker-desktop -u root -- /sbin/fstrim -v /mnt/docker-desktop-disk 2>$null
-    wsl.exe --cd C:\ -d docker-desktop -u root -- /sbin/fstrim -v / 2>$null
-}
-
-foreach ($distro in $runningDistros) {
-    if ($distro -eq 'docker-desktop' -or $distro -eq 'docker-desktop-data') { continue }
+foreach ($distro in $distros) {
     Write-Host "      -> fstrim $distro (/)" -ForegroundColor Gray
     wsl.exe --cd C:\ -d $distro -u root -- /sbin/fstrim -v / 2>$null
 }
 
 Write-Host ""
-Write-Host "[2/4] Menutup Docker Desktop & WSL agar .vhdx tidak terkunci..." -ForegroundColor Yellow
-$dockerProcs = Get-Process -Name 'Docker Desktop', 'com.docker.backend', 'com.docker.build' -ErrorAction SilentlyContinue
-if ($dockerProcs) {
-    $dockerProcs | Stop-Process -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Seconds 2
-}
-
-wsl.exe --cd C:\ --terminate docker-desktop 2>$null
+Write-Host "[2/3] Mematikan WSL agar .vhdx tidak terkunci (semua container berhenti)..." -ForegroundColor Yellow
 wsl.exe --cd C:\ --shutdown
 Start-Sleep -Seconds 4
 
 $results = @()
 
-# Lokasi VHDX Docker
-$dockerVdisk = "$env:LOCALAPPDATA\Docker\wsl\disk\docker_data.vhdx"
-if (Test-Path -LiteralPath $dockerVdisk) {
-    $sizeBefore = Get-FileSizeGB $dockerVdisk
-    Write-Host ""
-    Write-Host "[3/4] Memadatkan Docker Disk: $dockerVdisk ($sizeBefore GB)..." -ForegroundColor Yellow
-    Write-Host "      Mohon tunggu sekitar 1-3 menit sampai 100% selesai..." -ForegroundColor Gray
-
-    $dpDocker = "$env:TEMP\dp_docker.txt"
-    @(
-        "select vdisk file=`"$dockerVdisk`""
-        "attach vdisk readonly"
-        "compact vdisk"
-        "detach vdisk"
-    ) | Out-File -FilePath $dpDocker -Encoding ascii
-
-    "=== Docker Desktop ($dockerVdisk) ===" | Out-File -FilePath $logPath -Append -Encoding utf8
-    $dpOut = & diskpart.exe /s $dpDocker 2>&1
-    $dpOut | Tee-Object -FilePath $logPath -Append | Out-Host
-    Remove-Item $dpDocker -Force -ErrorAction SilentlyContinue
-
-    $sizeAfter = Get-FileSizeGB $dockerVdisk
-    $results += [pscustomobject]@{ Name = 'Docker Desktop (docker_data.vhdx)'; Before = $sizeBefore; After = $sizeAfter }
-} else {
-    Write-Host "[3/4] File Docker vhdx tidak ditemukan di: $dockerVdisk" -ForegroundColor Gray
-}
-
 # Lokasi VHDX Distro WSL (Ubuntu / default)
 $wslDisks = Get-ChildItem -Path "$env:LOCALAPPDATA\wsl" -Recurse -Filter "ext4.vhdx" -ErrorAction SilentlyContinue
 if ($wslDisks) {
     Write-Host ""
-    Write-Host "[4/4] Memadatkan WSL Distro Disk..." -ForegroundColor Yellow
+    Write-Host "[3/3] Memadatkan WSL Distro Disk..." -ForegroundColor Yellow
     foreach ($d in $wslDisks) {
         $uPath = $d.FullName
         $uBefore = Get-FileSizeGB $uPath
         Write-Host "      Target: $uPath ($uBefore GB)..." -ForegroundColor Gray
+        Write-Host "      Mohon tunggu sampai 100% selesai..." -ForegroundColor Gray
         $dpUbuntu = "$env:TEMP\dp_wsl.txt"
         @(
             "select vdisk file=`"$uPath`""
@@ -116,7 +78,7 @@ if ($wslDisks) {
         $results += [pscustomobject]@{ Name = "WSL ($($d.Directory.Name)\ext4.vhdx)"; Before = $uBefore; After = $uAfter }
     }
 } else {
-    Write-Host "[4/4] Tidak ada file ext4.vhdx WSL tambahan." -ForegroundColor Gray
+    Write-Host "[3/3] File ext4.vhdx WSL tidak ditemukan di $env:LOCALAPPDATA\wsl" -ForegroundColor Gray
 }
 
 $afterC = Get-DriveCFreeGB
@@ -132,6 +94,7 @@ foreach ($r in $results) {
 }
 Write-Host ("  - Free space Drive C: {0} GB -> {1} GB (Bertambah: {2} GB)" -f $beforeC, $afterC, $freedC) -ForegroundColor Cyan
 Write-Host "  - Log diskpart: $logPath" -ForegroundColor Gray
+Write-Host "  - Nyalakan lagi stack dengan start-docker-wsl.bat" -ForegroundColor Gray
 Write-Host ""
 Write-Host "Tekan tombol apapun untuk menutup jendela ini..."
 $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")

@@ -30,8 +30,8 @@ while ! docker info > /dev/null 2>&1; do
     if [ "$ELAPSED" -ge "$MAX_WAIT" ]; then
         echo ""
         echo "[ERROR] Docker daemon tidak aktif setelah ${MAX_WAIT} detik."
-        echo "        Coba jalankan: sudo service docker start"
-        echo "        Atau jika pakai Docker Desktop WSL integration, pastikan Docker Desktop menyala."
+        echo "        Coba jalankan : sudo systemctl start docker"
+        echo "        Cek statusnya : systemctl status docker"
         echo ""
         exit 1
     fi
