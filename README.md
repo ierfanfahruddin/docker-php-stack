@@ -1,6 +1,6 @@
 # Docker PHP Stack dengan Apache
 
-Proyek ini adalah contoh konfigurasi untuk menjalankan berbagai aplikasi PHP menggunakan Apache sebagai web server, dengan dukungan untuk beberapa versi PHP (7.4 dan 8.3).
+Proyek ini adalah contoh konfigurasi untuk menjalankan berbagai aplikasi PHP menggunakan Apache sebagai web server, dengan dukungan untuk beberapa versi PHP (7.4, 8.3, dan 8.5) serta database MySQL dan PostgreSQL (15 dan 18).
 
 ## Daftar Isi
 
@@ -94,6 +94,7 @@ Persiapan di Windows:
 │       └── php8.conf                    # Virtual host untuk proyek PHP 8.3
 ├── php-74-fpm/                          # Dockerfile dan custom.ini PHP 7.4 FPM
 ├── php-83-fpm/                          # Dockerfile dan custom.ini PHP 8.3 FPM
+├── php-85-fpm/                          # Dockerfile dan custom.ini PHP 8.5 FPM
 ├── scripts/
 │   ├── db/
 │   │   ├── clone_slim_db.sh             # Clone database besar menjadi dump ramping
@@ -132,7 +133,7 @@ Untuk menambahkan proyek baru:
 ## Konfigurasi Apache
 
 - Satu virtual host per aplikasi di `apache/vhosts/`
-- Versi PHP dipilih per virtual host lewat `SetHandler` ke `php-83-fpm:9000` atau `php-74-fpm:9000`
+- Versi PHP dipilih per virtual host lewat `SetHandler` ke `php-85-fpm:9000`, `php-83-fpm:9000`, atau `php-74-fpm:9000`
 - Virtual host Laravel sudah berisi rewrite rules, termasuk pengaturan direktori Livewire dan Filament
 - Nama host yang tidak cocok dengan virtual host mana pun dilayani oleh virtual host pertama menurut urutan nama file
 
@@ -146,7 +147,7 @@ Pengaturan lokal ada di file `.env`. Gunakan [`.env.example`](.env.example) seba
 | `MYSQL_USER`, `MYSQL_PASSWORD` | Opsional, user tambahan selain `root` |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database dan akun PostgreSQL |
 | `BACKUP_PATH` | Folder host yang di-mount ke `/backup` di container PostgreSQL (default `./backup`) |
-| `DB_BIND` | Alamat bind port 3306 dan 5432. Default `127.0.0.1` (hanya komputer ini); isi `0.0.0.0` jika database perlu diakses perangkat lain |
+| `DB_BIND` | Alamat bind port 3306, 5432, dan 5433. Default `127.0.0.1` (hanya komputer ini); isi `0.0.0.0` jika database perlu diakses perangkat lain |
 
 Pastikan untuk mengganti password dengan yang lebih aman sebelum menjalankan aplikasi di lingkungan produksi.
 
@@ -155,10 +156,12 @@ Pastikan untuk mengganti password dengan yang lebih aman sebelum menjalankan apl
 File `docker-compose-apache.yml` mendefinisikan layanan berikut:
 
 - **apache**: Web server Apache 2.4 (port 8080)
+- **php-85-fpm**: PHP 8.5 FPM
 - **php-83-fpm**: PHP 8.3 FPM
 - **php-74-fpm**: PHP 7.4 FPM
 - **db-mysql**: Database MySQL 8.0 (port 3306)
 - **db-postgre**: Database PostgreSQL 15 (port 5432)
+- **db-postgre-18**: Database PostgreSQL 18 (port 5433 dari host, 5432 antar container). Datanya terpisah dari PostgreSQL 15, dan akun awalnya memakai variabel `POSTGRES_*` yang sama
 
 Service PHP berjalan sebagai UID:GID `1000:1000`. Sesuaikan jika UID user WSL Anda berbeda (cek dengan `id -u && id -g`).
 

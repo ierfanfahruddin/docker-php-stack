@@ -13,9 +13,22 @@ services:
       - ./apache/httpd.conf:/usr/local/apache2/conf/httpd.conf
       - ./apache/vhosts:/usr/local/apache2/conf/vhosts
     depends_on:
+      - php-85-fpm
       - php-83-fpm
       - php-74-fpm
       # - marketing-swarm-api # Tambahkan dependensi
+
+  # --- PHP FPM 8.5 ---
+  php-85-fpm:
+    build:
+      context: ./php-85-fpm
+    container_name: php-85-fpm
+    # Idem php-83-fpm: hindari file jadi milik www-data.
+    user: "1000:1000"
+    volumes:
+      - ./www:/var/www/html
+    expose:
+      - "9000"
 
   # --- PHP FPM 8.3 ---
   php-83-fpm:
@@ -72,6 +85,22 @@ services:
       # Folder backup di host, diatur lewat BACKUP_PATH di .env
       - ${BACKUP_PATH:-./backup}:/backup
 
+  # --- DATABASE (PostgreSQL 18) ---
+  # Di jaringan Docker tetap port 5432; dari komputer host lewat port 5433.
+  db-postgre-18:
+    image: postgres:18-alpine
+    container_name: db-postgre-18
+    ports:
+      - "${DB_BIND:-127.0.0.1}:5433:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      # Sejak PostgreSQL 18, volume dipasang di /var/lib/postgresql (bukan .../data)
+      - postgres18_data:/var/lib/postgresql
+      - ${BACKUP_PATH:-./backup}:/backup
+
   # --- Layanan Node.js untuk Marketing Swarm API ---
   # marketing-swarm-api:
   #   build:
@@ -85,3 +114,4 @@ services:
 volumes:
   mysql_data:
   postgres_data:
+  postgres18_data:
